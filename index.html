@@ -1,0 +1,1051 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Starfall Snow</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+    body {
+      background-color: #000;
+      font-family: 'Segoe UI', 'Microsoft YaHei', 'PingFang SC', 'Hiragino Sans GB', 'Helvetica Neue', Arial, sans-serif;
+      color: #fff;
+      line-height: 1.5;
+      min-height: 100vh;
+      overflow-x: hidden;
+      position: relative;
+      transition: background-color 0.35s ease, color 0.35s ease;
+    }
+
+    /* 反色模式：背景白、字体黑、浅蓝变红 */
+    body.invert {
+      background-color: #fff;
+      color: #000;
+    }
+    body.invert .main-title {
+      color: #fff;
+      -webkit-text-stroke: 2px #000;
+      text-stroke: 2px #000;
+      text-shadow: 0 0 8px #000, 0 0 20px rgba(0,0,0,0.8);
+    }
+    body.invert .title-subtext {
+      color: #000;
+      border-left-color: #ff0000;
+    }
+    body.invert .section-label {
+      color: #ff0000;
+    }
+    body.invert .intro {
+      background: rgba(255, 255, 255, 0.78);
+      border-left-color: #ff0000;
+      color: #000;
+      box-shadow: 0 10px 30px rgba(255, 0, 0, 0.15);
+    }
+    body.invert .character-card {
+      background: rgba(255, 255, 255, 0.85);
+      border-color: rgba(255, 0, 0, 0.5);
+      box-shadow: 0 8px 20px rgba(0,0,0,0.2);
+    }
+    body.invert .character-card:hover {
+      border-color: #ff0000;
+      box-shadow: 0 0 30px rgba(255, 0, 0, 0.3);
+    }
+    body.invert .character-name {
+      color: #ff0000;
+    }
+    body.invert .character-desc {
+      color: #000;
+    }
+    body.invert .link-item {
+      border-bottom-color: rgba(255, 0, 0, 0.35);
+    }
+    body.invert .link-item:hover {
+      border-bottom-color: #ff0000;
+      background: rgba(255, 0, 0, 0.08);
+    }
+    body.invert .link-item a {
+      color: #000;
+    }
+    body.invert .link-item a:hover {
+      color: #ff0000;
+      text-shadow: 0 0 12px rgba(255, 0, 0, 0.8);
+    }
+    body.invert .group-intro-section,
+    body.invert .epilogue,
+    body.invert .supplement {
+      background: rgba(255, 255, 255, 0.75);
+      border-color: rgba(255, 0, 0, 0.5);
+      color: #000;
+    }
+    body.invert .epilogue {
+      border-left-color: #ff0000;
+    }
+    body.invert .supplement {
+      border-right-color: #ff0000;
+    }
+    body.invert .group-intro-item {
+      color: #000;
+      border-left-color: #ff0000;
+    }
+    body.invert .search-box {
+      background: rgba(255, 255, 255, 0.92);
+      border-color: rgba(255, 0, 0, 0.55);
+      box-shadow: 0 8px 24px rgba(0,0,0,0.2);
+    }
+    body.invert .search-box input {
+      background: #fff;
+      border-color: #ff0000;
+      color: #000;
+    }
+    body.invert .search-box input::placeholder {
+      color: rgba(0,0,0,0.4);
+    }
+    body.invert .search-box input:focus {
+      border-color: #ff0000;
+      box-shadow: 0 0 12px rgba(255, 0, 0, 0.4);
+    }
+    body.invert .search-result-item {
+      color: #000;
+      border-bottom-color: rgba(255, 0, 0, 0.25);
+    }
+    body.invert .search-result-item:hover {
+      background: rgba(255, 0, 0, 0.12);
+      color: #ff0000;
+    }
+    body.invert .search-history {
+      border-top-color: rgba(255, 0, 0, 0.35);
+    }
+    body.invert .search-history-title {
+      color: #ff0000;
+    }
+    body.invert .history-item {
+      color: rgba(0,0,0,0.65);
+    }
+    body.invert .history-item:hover {
+      background: rgba(255, 0, 0, 0.1);
+      color: #ff0000;
+    }
+    body.invert .audio-hint {
+      background: #fff;
+      border-color: #ff0000;
+      color: #ff0000;
+      box-shadow: 0 0 12px rgba(255,0,0,0.3);
+    }
+    body.invert .audio-hint:hover {
+      background: #f5f5f5;
+      box-shadow: 0 0 18px #ff0000;
+    }
+
+    #starCanvas {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .page-wrapper {
+      position: relative;
+      z-index: 5;
+      display: flex;
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: 0 2rem;
+      gap: 2rem;
+    }
+
+    .search-sidebar {
+      width: 260px;
+      flex-shrink: 0;
+      position: sticky;
+      top: 8vh;
+      height: fit-content;
+      align-self: flex-start;
+      z-index: 10;
+    }
+
+    .search-box {
+      background: rgba(15, 15, 15, 0.9);
+      border: 1px solid rgba(135, 206, 235, 0.5);
+      border-radius: 16px;
+      padding: 1.2rem;
+      backdrop-filter: blur(6px);
+      box-shadow: 0 8px 24px rgba(0,0,0,0.7);
+      transition: background 0.35s, border-color 0.35s;
+    }
+
+    .search-box input {
+      width: 100%;
+      padding: 0.7rem 1rem;
+      background: #0a0a0a;
+      border: 1px solid #87CEEB60;
+      border-radius: 10px;
+      color: #fff;
+      font-size: 0.95rem;
+      outline: none;
+      transition: border 0.2s, box-shadow 0.2s, background 0.35s, color 0.35s;
+      font-family: inherit;
+    }
+
+    .search-box input::placeholder {
+      color: rgba(255,255,255,0.4);
+    }
+
+    .search-box input:focus {
+      border-color: #87CEEB;
+      box-shadow: 0 0 12px rgba(135, 206, 235, 0.4);
+    }
+
+    .search-results {
+      margin-top: 0.8rem;
+      max-height: 300px;
+      overflow-y: auto;
+      display: none;
+    }
+
+    .search-results.active {
+      display: block;
+    }
+
+    .search-result-item {
+      padding: 0.6rem 0.8rem;
+      border-bottom: 1px solid rgba(135, 206, 235, 0.2);
+      cursor: pointer;
+      font-size: 0.9rem;
+      color: #fff;
+      transition: background 0.15s, color 0.15s;
+      border-radius: 6px;
+    }
+
+    .search-result-item:hover {
+      background: rgba(135, 206, 235, 0.15);
+      color: #87CEEB;
+    }
+
+    .search-result-item:last-child {
+      border-bottom: none;
+    }
+
+    .search-history {
+      margin-top: 1rem;
+      border-top: 1px solid rgba(135, 206, 235, 0.3);
+      padding-top: 0.8rem;
+    }
+
+    .search-history-title {
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 2px;
+      color: #87CEEB;
+      margin-bottom: 0.5rem;
+      font-weight: 600;
+      transition: color 0.35s;
+    }
+
+    .search-history-list {
+      display: flex;
+      flex-direction: column;
+      gap: 0.3rem;
+    }
+
+    .history-item {
+      font-size: 0.85rem;
+      color: rgba(255,255,255,0.6);
+      cursor: pointer;
+      padding: 0.2rem 0.4rem;
+      border-radius: 4px;
+      transition: background 0.15s, color 0.15s;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .history-item:hover {
+      background: rgba(135, 206, 235, 0.1);
+      color: #87CEEB;
+    }
+
+    .content {
+      flex: 1;
+      min-width: 0;
+      padding: 2rem 0 4rem;
+      display: flex;
+      flex-direction: column;
+      gap: 5rem;
+    }
+
+    .title-section {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      justify-content: flex-start;
+      min-height: 70vh;
+      padding-top: 8vh;
+      width: 100%;
+      max-width: 800px;
+    }
+
+    @keyframes fadeInTitle {
+      0% { opacity: 0; transform: translateY(10px); }
+      100% { opacity: 1; transform: translateY(0); }
+    }
+
+    .main-title {
+      font-size: clamp(2rem, 6vw, 3.5rem);
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: #000;
+      -webkit-text-stroke: 2px #fff;
+      text-stroke: 2px #fff;
+      text-shadow: 0 0 8px #fff, 0 0 20px rgba(255,255,255,0.8);
+      animation: fadeInTitle 2s ease forwards;
+      opacity: 0;
+      line-height: 1.2;
+      margin-bottom: 1.2rem;
+      white-space: nowrap;
+      transition: color 0.35s, text-shadow 0.35s, -webkit-text-stroke 0.35s;
+    }
+
+    .title-subtext {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 0.4rem;
+      font-size: 0.95rem;
+      font-weight: 400;
+      color: #fff;
+      opacity: 0.85;
+      border-left: 2px solid #87CEEB;
+      padding-left: 1.2rem;
+      margin-top: 0.5rem;
+      max-width: 100%;
+      animation: fadeInTitle 2s ease forwards;
+      animation-delay: 0.3s;
+      opacity: 0;
+      transition: color 0.35s, border-color 0.35s;
+    }
+
+    .title-subtext p {
+      margin: 0;
+      line-height: 1.4;
+    }
+
+    section {
+      position: relative;
+      scroll-margin-top: 2rem;
+    }
+
+    .intro {
+      background: rgba(10, 10, 10, 0.7);
+      backdrop-filter: blur(4px);
+      border-left: 6px solid #87CEEB;
+      padding: 2rem 2.5rem;
+      border-radius: 0 24px 24px 0;
+      font-size: 1.3rem;
+      font-weight: 400;
+      color: #fff;
+      box-shadow: 0 10px 30px rgba(135, 206, 235, 0.15);
+      transition: background 0.35s, border-color 0.35s, color 0.35s, box-shadow 0.35s;
+    }
+    .intro p {
+      max-width: 800px;
+    }
+
+    .characters-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 2.8rem 2rem;
+      align-items: center;
+      justify-items: stretch;
+      margin-top: 1.5rem;
+      margin-bottom: 1.5rem;
+    }
+    .character-card {
+      background: rgba(20, 20, 20, 0.8);
+      backdrop-filter: blur(2px);
+      border: 1px solid rgba(135, 206, 235, 0.4);
+      border-radius: 20px;
+      padding: 2rem 1.2rem;
+      text-align: center;
+      transition: all 0.25s ease, background 0.35s, border-color 0.35s;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.6);
+    }
+    .character-card:hover {
+      border-color: #87CEEB;
+      box-shadow: 0 0 30px rgba(135, 206, 235, 0.3);
+      transform: scale(1.01);
+    }
+    .character-name {
+      font-size: 1.8rem;
+      font-weight: 700;
+      color: #87CEEB;
+      margin-bottom: 0.6rem;
+      letter-spacing: -0.01em;
+      transition: color 0.35s;
+    }
+    .character-desc {
+      color: #fff;
+      font-size: 1rem;
+      opacity: 0.9;
+      font-weight: 400;
+      line-height: 1.5;
+      transition: color 0.35s;
+    }
+
+    .links-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 2.4rem 1.8rem;
+      align-items: center;
+      justify-items: stretch;
+      margin-top: 1.5rem;
+      margin-bottom: 1.5rem;
+    }
+    .link-item {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 1.1rem 0.5rem;
+      border-bottom: 2px solid rgba(135, 206, 235, 0.3);
+      transition: border 0.2s, background 0.2s, border-color 0.35s;
+      border-radius: 8px;
+    }
+    .link-item:hover {
+      border-bottom-color: #87CEEB;
+      background: rgba(135, 206, 235, 0.08);
+    }
+    .link-item a {
+      color: #fff;
+      text-decoration: none;
+      font-size: 1.2rem;
+      font-weight: 500;
+      letter-spacing: 0.3px;
+      transition: color 0.2s, text-shadow 0.2s, color 0.35s;
+      text-align: center;
+      display: block;
+      width: 100%;
+    }
+    .link-item a:hover {
+      color: #87CEEB;
+      text-shadow: 0 0 12px rgba(135, 206, 235, 0.8);
+    }
+
+    .group-intro-section {
+      background: rgba(0, 0, 0, 0.5);
+      backdrop-filter: blur(2px);
+      border: 1px solid #87CEEB40;
+      border-radius: 24px;
+      padding: 2rem 2.5rem;
+      transition: background 0.35s, border-color 0.35s;
+    }
+    .group-intro-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 1.2rem;
+      margin-top: 1.5rem;
+    }
+    .group-intro-item {
+      font-size: 1rem;
+      color: #fff;
+      opacity: 0.9;
+      border-left: 3px solid #87CEEB;
+      padding-left: 1rem;
+      line-height: 1.5;
+      font-weight: 400;
+      transition: color 0.35s, border-color 0.35s;
+    }
+
+    .epilogue, .supplement {
+      background: rgba(0, 0, 0, 0.6);
+      backdrop-filter: blur(2px);
+      border: 1px solid #87CEEB40;
+      border-radius: 24px;
+      padding: 2rem 2.5rem;
+      color: #fff;
+      font-size: 1.1rem;
+      font-weight: 300;
+      transition: background 0.35s, border-color 0.35s, color 0.35s;
+    }
+    .epilogue {
+      border-left: 6px solid #87CEEB;
+    }
+    .supplement {
+      border-right: 6px solid #87CEEB;
+      text-align: right;
+    }
+
+    .section-label {
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 4px;
+      color: #87CEEB;
+      margin-bottom: 1rem;
+      font-weight: 600;
+      transition: color 0.35s;
+    }
+
+    @media (max-width: 900px) {
+      .page-wrapper {
+        flex-direction: column;
+        padding: 0 1rem;
+      }
+      .search-sidebar {
+        width: 100%;
+        position: relative;
+        top: 0;
+        margin-bottom: 1rem;
+      }
+      .content {
+        padding: 1rem 0 3rem;
+        gap: 3rem;
+      }
+      .title-section {
+        min-height: 60vh;
+        padding-top: 5vh;
+      }
+      .main-title {
+        white-space: normal;
+      }
+    }
+
+    @media (max-width: 600px) {
+      .characters-grid {
+        gap: 1.8rem 1rem;
+      }
+      .character-card {
+        padding: 1.2rem 0.5rem;
+      }
+      .character-name {
+        font-size: 1.4rem;
+      }
+      .links-grid {
+        gap: 1.6rem 0.8rem;
+      }
+      .link-item {
+        padding: 0.8rem 0.3rem;
+      }
+      .link-item a {
+        font-size: 1rem;
+      }
+      .group-intro-section {
+        padding: 1.5rem 1.2rem;
+      }
+      .main-title {
+        font-size: clamp(1.8rem, 8vw, 2.5rem);
+        -webkit-text-stroke: 1.5px #fff;
+      }
+    }
+
+    /* 右下角控制按钮：垂直排列，反色在上，音乐在下 */
+    .control-stack {
+      position: fixed;
+      bottom: 16px;
+      right: 16px;
+      z-index: 20;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 10px;
+    }
+
+    .audio-hint, .invert-hint {
+      background: #111;
+      border: 1px solid #87CEEB;
+      color: #87CEEB;
+      padding: 8px 16px;
+      border-radius: 40px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      letter-spacing: 0.5px;
+      backdrop-filter: blur(4px);
+      cursor: pointer;
+      transition: all 0.2s;
+      opacity: 0.8;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .audio-hint:hover, .invert-hint:hover {
+      opacity: 1;
+      background: #000;
+      box-shadow: 0 0 18px #87CEEB;
+    }
+  </style>
+</head>
+<body>
+
+  <canvas id="starCanvas"></canvas>
+
+  <div class="page-wrapper">
+
+    <aside class="search-sidebar">
+      <div class="search-box">
+        <input type="text" id="searchInput" placeholder="搜索链接或人物..." autocomplete="off">
+        <div class="search-results" id="searchResults"></div>
+        <div class="search-history">
+          <div class="search-history-title">搜索记录</div>
+          <div class="search-history-list" id="searchHistoryList"></div>
+        </div>
+      </div>
+    </aside>
+
+    <main class="content">
+
+      <section class="title-section" id="title-section">
+        <h1 class="main-title">与星同途,与光同尘</h1>
+        <h1 class="main-title">欢迎来到星光阁官网（SPL-Ht）</h1>
+        <div class="title-subtext">
+          <p>2024.10.20-today</p>
+          <p>不知不觉，已过两年有余</p>
+          <p>喵喵喵o(=•ェ•=)o</p>
+        </div>
+      </section>
+
+      <section class="intro" id="intro">
+        <div class="section-label">// 简介</div>
+        <p>星光阁，无论你是什么样的人，你都可以在这里找到同好</p>
+      </section>
+
+      <section id="characters">
+        <div class="section-label">// 人物介绍 - 10人</div>
+        <div class="characters-grid">
+          <div class="character-card"><div class="character-name">SXS_参宿四</div><div class="character-desc">滚木。，阁主。？</div></div>
+          <div class="character-card"><div class="character-name">R136A1</div><div class="character-desc">前任</div></div>
+          <div class="character-card"><div class="character-name">CRH380A-2504</div><div class="character-desc">据说是创始人（？</div></div>
+          <div class="character-card"><div class="character-name">Pluto</div><div class="character-desc">星闪阁阁主，未来可期，对</div></div>
+          <div class="character-card"><div class="character-name">生锈（参宿）五</div><div class="character-desc">呃呃呃我没他资料</div></div>
+          <div class="character-card"><div class="character-name">Saiph-2参宿六</div><div class="character-desc">呃我也没ta资料喵</div></div>
+          <div class="character-card"><div class="character-name">TON618</div><div class="character-desc">老资历了</div></div>
+          <div class="character-card"><div class="character-name">雪幕·墨雨（星叕）</div><div class="character-desc">目前失踪（？</div></div>
+          <div class="character-card"><div class="character-name">Mizar-开阳喵</div><div class="character-desc">是超级无敌神勇无畏学富五车风流倜傥玉树临风可可爱爱倾国倾城。。。欸欸欸错了别打了/(ㄒoㄒ)/~~</div></div>
+          <div class="character-card"><div class="character-name">阿高</div><div class="character-desc">看起来好好吃。。。</div></div>
+          <div class="character-card"><div class="character-name">两只可爱的小昴宿·PSPN</div><div class="character-desc">昴猫。，，，看起来也好吃。。。</div></div>
+          <div class="character-card"><div class="character-name">还有很多很多......</div><div class="character-desc">他们都是星光阁的一份子</div></div>
+        </div>
+      </section>
+
+      <section id="links">
+        <div class="section-label">// 链接展示 - 12个</div>
+        <div class="links-grid">
+          <div class="link-item"><a href="https://mizar666.github.io/skfd-communicate.io/" target="_blank">星天-雪星社官网</a></div>
+          <div class="link-item"><a href="https://example.com" target="_blank">昴星阁官网</a></div>
+          <div class="link-item"><a href="https://srpn.top" target="_blank">星球阁官网</a></div>
+          <div class="link-item"><a href="https://skdc.rth1.xyz">星联阁官网</a></div>
+          <div class="link-item"><a href="https://example.com" target="_blank">滚木</a></div>
+          <div class="link-item"><a href="https://example.com" target="_blank">滚木</a></div>
+          <div class="link-item"><a href="https://example.com" target="_blank">滚木</a></div>
+          <div class="link-item"><a href="https://example.com" target="_blank">滚木</a></div>
+          <div class="link-item"><a href="https://example.com" target="_blank">滚木</a></div>
+          <div class="link-item"><a href="https://example.com" target="_blank">滚木</a></div>
+          <div class="link-item"><a href="https://example.com" target="_blank">滚木</a></div>
+          <div class="link-item"><a href="https://example.com" target="_blank">滚木</a></div>
+        </div>
+      </section>
+
+      <section class="group-intro-section" id="group-intro">
+        <div class="section-label">// 用数据说话</div>
+        <div class="group-intro-grid">
+          <div class="group-intro-item">1. 滚木</div>
+          <div class="group-intro-item">2. 滚木</div>
+          <div class="group-intro-item">3. 滚木</div>
+          <div class="group-intro-item">4. 滚木</div>
+          <div class="group-intro-item">5. 滚木</div>
+          <div class="group-intro-item">6. 滚木</div>
+          <div class="group-intro-item">7. 滚木</div>
+          <div class="group-intro-item">8. 嗯？</div>
+          <div class="group-intro-item">9. 干什么？</div>
+          <div class="group-intro-item">10. 看什么看？</div>
+          <div class="group-intro-item">11. 我就放滚木你能怎么滴~(╯▔皿▔)╯</div>
+          <div class="group-intro-item">12. 滚木滚木滚木滚木滚木滚木滚木</div>
+          <div class="group-intro-item">13. 滚木滚木滚木滚木滚木滚木滚木</div>
+          <div class="group-intro-item">14. 滚木滚木滚木滚木滚木滚木滚木</div>
+          <div class="group-intro-item">15. 滚木( • ω •   )</div>
+        </div>
+      </section>
+
+      <section class="epilogue" id="epilogue">
+        <div class="section-label">// 结语</div>
+        <p>喵喵喵</p>
+      </section>
+
+      <section class="supplement" id="supplement">
+        <div class="section-label">// 补充</div>
+        <p>呃呃呃</p>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- 右下角控制按钮堆叠 -->
+  <div class="control-stack">
+    <div class="invert-hint" id="invertToggle">
+      <span>反色</span> 切换模式
+    </div>
+    <div class="audio-hint" id="audioToggle">
+      <span>ON</span> 点我开音乐
+    </div>
+  </div>
+
+  <audio id="bgMusic" loop preload="auto">
+    <source src="かめりあ - S.A.T.E.L.L.I.T.E..mp3" type="audio/mpeg">
+    您的浏览器不支持音频播放。
+  </audio>
+
+  <script>
+    (function() {
+      // ==================== 星雪画布 ====================
+      var canvas = document.getElementById('starCanvas');
+      var ctx = canvas.getContext('2d');
+
+      var width, height;
+      var particles = [];
+
+      var PARTICLE_COUNT = 300;
+      var MIN_ALPHA = 0.2;
+      var MAX_ALPHA = 0.5;
+
+      var scrollProgress = 0;
+      var maxScroll = 0;
+      var isInvert = false;
+
+      function initParticles() {
+        particles = [];
+        for (var i = 0; i < PARTICLE_COUNT; i++) {
+          particles.push({
+            x: Math.random() * width,
+            y: Math.random() * height,
+            size: Math.random() * 6 + 2,
+            speedY: Math.random() * 1.2 + 0.4,
+            speedX: (Math.random() - 0.5) * 0.4,
+            alpha: Math.random() * (MAX_ALPHA - MIN_ALPHA) + MIN_ALPHA,
+            baseSize: Math.random() * 4 + 2,
+            transformThreshold: Math.random()
+          });
+        }
+      }
+
+      function resizeCanvas() {
+        width = window.innerWidth;
+        height = window.innerHeight;
+        canvas.width = width;
+        canvas.height = height;
+        initParticles();
+        updateScrollMetrics();
+      }
+
+      function updateScrollMetrics() {
+        var docHeight = document.documentElement.scrollHeight;
+        maxScroll = docHeight - window.innerHeight;
+        if (maxScroll < 1) maxScroll = 1;
+      }
+
+      function updateScrollProgress() {
+        var scrollY = window.scrollY;
+        scrollProgress = Math.min(1, Math.max(0, scrollY / maxScroll));
+      }
+
+      function drawParticle(p, type) {
+        ctx.save();
+        ctx.globalAlpha = p.alpha;
+        // 反色后星星和雪花变黑色；正常为乳白色
+        ctx.fillStyle = isInvert ? '#000000' : '#f0f8ff';
+
+        if (type === 'star') {
+          var cx = p.x;
+          var cy = p.y;
+          var outerR = p.baseSize * 0.9;
+          var innerR = p.baseSize * 0.4;
+
+          ctx.beginPath();
+          for (var i = 0; i < 8; i++) {
+            var angle = (i * Math.PI) / 4;
+            var r = i % 2 === 0 ? outerR : innerR;
+            var x = cx + Math.cos(angle) * r;
+            var y = cy + Math.sin(angle) * r;
+            if (i === 0) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+          }
+          ctx.closePath();
+          ctx.fill();
+        } else {
+          var radius = Math.min(p.baseSize * 0.7, 5);
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, radius, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        ctx.restore();
+      }
+
+      function updateParticles() {
+        for (var i = 0; i < particles.length; i++) {
+          var p = particles[i];
+          p.x += p.speedX;
+          p.y += p.speedY;
+
+          if (p.y > height + 20) {
+            p.y = -10;
+            p.x = Math.random() * width;
+          }
+          if (p.x > width + 20) p.x = -10;
+          if (p.x < -20) p.x = width + 10;
+        }
+      }
+
+      function drawAll() {
+        ctx.clearRect(0, 0, width, height);
+
+        for (var i = 0; i < particles.length; i++) {
+          var p = particles[i];
+          var type = (scrollProgress > p.transformThreshold) ? 'snow' : 'star';
+          drawParticle(p, type);
+        }
+      }
+
+      function animate() {
+        updateScrollProgress();
+        updateParticles();
+        drawAll();
+        requestAnimationFrame(animate);
+      }
+
+      window.addEventListener('resize', function() {
+        resizeCanvas();
+        updateScrollMetrics();
+      });
+
+      if (window.ResizeObserver) {
+        var ro = new ResizeObserver(function() {
+          updateScrollMetrics();
+        });
+        ro.observe(document.body);
+      }
+
+      resizeCanvas();
+      updateScrollMetrics();
+      animate();
+
+      // ==================== 反色切换 ====================
+      var invertToggle = document.getElementById('invertToggle');
+      invertToggle.addEventListener('click', function() {
+        isInvert = !isInvert;
+        document.body.classList.toggle('invert', isInvert);
+        invertToggle.innerHTML = isInvert ? '<span>正常</span> 切换模式' : '<span>反色</span> 切换模式';
+      });
+
+      // ==================== 背景音乐 ====================
+      var audio = document.getElementById('bgMusic');
+      var toggleBtn = document.getElementById('audioToggle');
+
+      function attemptPlay() {
+        audio.play().then(function() {
+          toggleBtn.innerHTML = '<span>ON</span> 音乐播放中';
+          toggleBtn.style.opacity = '0.7';
+        }).catch(function() {
+          toggleBtn.innerHTML = '<span>OFF</span> 点我开音乐';
+          toggleBtn.style.opacity = '0.9';
+        });
+      }
+
+      window.addEventListener('load', function() {
+        attemptPlay();
+      });
+
+      toggleBtn.addEventListener('click', function() {
+        if (audio.paused) {
+          audio.play().then(function() {
+            toggleBtn.innerHTML = '<span>ON</span> 音乐播放中';
+          }).catch(function() {
+            alert('\u97f3\u4e50\u64ad\u653e\u5931\u8d25\uff0c\u8bf7\u68c0\u67e5\u97f3\u9891\u6e90\u6216\u6d4f\u89c8\u5668\u6743\u9650');
+          });
+        } else {
+          audio.pause();
+          toggleBtn.innerHTML = '<span>OFF</span> 点我开音乐';
+        }
+      });
+
+      audio.loop = true;
+
+      window.addEventListener('scroll', function() {
+        if (audio.paused) {
+          audio.play().then(function() {
+            toggleBtn.innerHTML = '<span>ON</span> 音乐播放中';
+          }).catch(function() {});
+        }
+      }, { once: true });
+
+      document.body.addEventListener('click', function firstClick() {
+        if (audio.paused) {
+          audio.play().then(function() {
+            toggleBtn.innerHTML = '<span>ON</span> 音乐播放中';
+          }).catch(function() {});
+        }
+        document.body.removeEventListener('click', firstClick);
+      }, { once: true });
+
+      // ==================== 搜索功能 ====================
+      var searchInput = document.getElementById('searchInput');
+      var searchResults = document.getElementById('searchResults');
+      var historyList = document.getElementById('searchHistoryList');
+
+      var searchHistory = [];
+      var allItems = [];
+
+      function getSearchableItems() {
+        var items = [];
+
+        var linkAs = document.querySelectorAll('.link-item a');
+        for (var i = 0; i < linkAs.length; i++) {
+          var a = linkAs[i];
+          items.push({
+            text: a.textContent.trim(),
+            element: a.closest('.link-item') || a.parentElement,
+            type: 'link'
+          });
+        }
+
+        var cards = document.querySelectorAll('.character-card');
+        for (var j = 0; j < cards.length; j++) {
+          var card = cards[j];
+          var nameEl = card.querySelector('.character-name');
+          var descEl = card.querySelector('.character-desc');
+          items.push({
+            text: nameEl ? nameEl.textContent.trim() : '',
+            desc: descEl ? descEl.textContent.trim() : '',
+            element: card,
+            type: 'character'
+          });
+        }
+
+        var groupItems = document.querySelectorAll('.group-intro-item');
+        for (var k = 0; k < groupItems.length; k++) {
+          var g = groupItems[k];
+          items.push({
+            text: g.textContent.trim(),
+            element: g,
+            type: 'group'
+          });
+        }
+
+        return items;
+      }
+
+      function renderHistory() {
+        historyList.innerHTML = '';
+        var sliced = searchHistory.slice(-10).reverse();
+        for (var i = 0; i < sliced.length; i++) {
+          (function(term) {
+            var div = document.createElement('div');
+            div.className = 'history-item';
+            div.textContent = term;
+            div.addEventListener('click', function() {
+              searchInput.value = term;
+              performSearch(term);
+            });
+            historyList.appendChild(div);
+          })(sliced[i]);
+        }
+      }
+
+      function performSearch(query) {
+        if (!query.trim()) {
+          searchResults.classList.remove('active');
+          searchResults.innerHTML = '';
+          return;
+        }
+
+        if (allItems.length === 0) allItems = getSearchableItems();
+
+        var q = query.trim().toLowerCase();
+        var results = [];
+        for (var i = 0; i < allItems.length; i++) {
+          var item = allItems[i];
+          if (item.text.toLowerCase().indexOf(q) !== -1 ||
+              (item.desc && item.desc.toLowerCase().indexOf(q) !== -1)) {
+            results.push(item);
+          }
+        }
+
+        searchResults.innerHTML = '';
+        if (results.length === 0) {
+          var noResult = document.createElement('div');
+          noResult.className = 'search-result-item';
+          noResult.textContent = '\u6ca1\u6709\u627e\u5230\u7ed3\u679c';
+          noResult.style.color = 'rgba(255,255,255,0.5)';
+          noResult.style.cursor = 'default';
+          searchResults.appendChild(noResult);
+          searchResults.classList.add('active');
+          return;
+        }
+
+        for (var r = 0; r < results.length; r++) {
+          (function(item) {
+            var div = document.createElement('div');
+            div.className = 'search-result-item';
+            var typeLabel = item.type === 'link' ? '[\u94fe\u63a5]' :
+                            item.type === 'character' ? '[\u4eba\u7269]' : '[\u7fa4\u4ecb\u7ecd]';
+            div.textContent = typeLabel + ' ' + item.text;
+            div.addEventListener('click', function() {
+              item.element.scrollIntoView({ behavior: 'smooth', block: 'center' });
+              item.element.style.transition = 'background 0.3s';
+              item.element.style.background = 'rgba(135, 206, 235, 0.3)';
+              setTimeout(function() {
+                item.element.style.background = '';
+              }, 1000);
+              searchResults.classList.remove('active');
+              if (searchHistory.indexOf(query.trim()) === -1) {
+                searchHistory.push(query.trim());
+                if (searchHistory.length > 20) searchHistory.shift();
+                renderHistory();
+              }
+            });
+            searchResults.appendChild(div);
+          })(results[r]);
+        }
+
+        searchResults.classList.add('active');
+
+        if (query.trim() && searchHistory.indexOf(query.trim()) === -1) {
+          searchHistory.push(query.trim());
+          if (searchHistory.length > 20) searchHistory.shift();
+          renderHistory();
+        }
+      }
+
+      searchInput.addEventListener('input', function(e) {
+        performSearch(e.target.value);
+      });
+
+      searchInput.addEventListener('keydown', function(e) {
+        if (e.key === 'Enter') {
+          performSearch(e.target.value);
+        }
+      });
+
+      document.addEventListener('click', function(e) {
+        if (!e.target.closest('.search-box')) {
+          searchResults.classList.remove('active');
+        }
+      });
+
+      window.addEventListener('load', function() {
+        allItems = getSearchableItems();
+        renderHistory();
+      });
+
+      setTimeout(function() {
+        if (allItems.length === 0) {
+          allItems = getSearchableItems();
+          renderHistory();
+        }
+      }, 100);
+    })();
+  </script>
+</body>
+</html>
